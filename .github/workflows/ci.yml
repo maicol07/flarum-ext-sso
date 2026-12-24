@@ -28,7 +28,7 @@ jobs:
   backend:
     # Not on the release PR nor on its merge, like the shared checks of maicol07/actions@v2.
     if: &checks >-
-      github.head_ref != 'release/next' && !(github.event_name == 'push' && (
+      !(github.head_ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'push' && (
         startsWith(github.event.head_commit.message, 'chore(release):') ||
         (startsWith(github.event.head_commit.message, 'Merge pull request') && contains(github.event.head_commit.message, '/release/next'))))
     uses: flarum/framework/.github/workflows/REUSABLE_backend.yml@2.x
