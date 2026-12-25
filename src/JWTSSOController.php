@@ -74,22 +74,13 @@ class JWTSSOController implements RequestHandlerInterface
         }
 
         $jwt = Str::after($header[0], 'Bearer ');
-        $signing_algorithm = null;
-        switch ($this->signing_algorithm) {
-            case 'Sha256':
-                $signing_algorithm = new Sha256();
-                break;
-            case 'Sha384':
-                $signing_algorithm = new Sha384();
-                break;
-            case 'Sha512':
-                $signing_algorithm = new Sha512();
-                break;
-        }
-        $config = Configuration::forSymmetricSigner(
-            $signing_algorithm,
-            InMemory::base64Encoded(base64_encode($this->signer_key))
-        );
+        $signing_algorithm = match ($this->signing_algorithm) {
+            'Sha256' => new Sha256(),
+            'Sha384' => new Sha384(),
+            'Sha512' => new Sha512(),
+            default => null
+        };
+        $config = Configuration::forSymmetricSigner($signing_algorithm, InMemory::plainText($this->signer_key));
         $jwt = $config->parser()->parse($jwt);
 
         // Check if token is signed correctly
@@ -113,31 +104,30 @@ class JWTSSOController implements RequestHandlerInterface
         }
 
         $jwt_user = $jwt->claims()->get('user');
+        $email = Arr::get($jwt_user, 'attributes.email');
+        $username = Arr::get($jwt_user, 'attributes.username');
 
         // remove any sizing params
         $avatar = Arr::get($jwt_user, 'attributes.avatarUrl');
-        $param = '?sz=';
-        if (strpos((string) $avatar, $param)) {
-            $avatar = substr((string) $avatar, 0, strpos((string) $avatar, $param));
+        $sizing_position = strpos((string) $avatar, '?sz=');
+        if ($sizing_position) {
+            $avatar = substr((string) $avatar, 0, $sizing_position);
         }
 
         try {
             $user = $this->users->findOrFail(Arr::get($jwt_user, 'id'));
         } catch (ModelNotFoundException) {
-            $email = Arr::get($jwt_user, 'attributes.email');
-            $username = Arr::get($jwt_user, 'attributes.username');
             $user = $this->users->findByIdentification($email ?? $username);
         }
 
         if (!$user instanceof Model) {
-            $username = Arr::get($jwt_user, 'attributes.username');
             // User is already activated since the isEmailConfirmed attribute has been set to true
             $user = new User();
             $user->username = $username;
             if ($this->extensions->isEnabled('flarum-nicknames')) {
                 $user->nickname = $username;
             }
-            $user->email = Arr::get($jwt_user, 'attributes.email');
+            $user->email = $email;
             $user->is_email_confirmed = true;
             $user->joined_at = Carbon::now();
             $user->raise(new Registered($user));
