@@ -130,7 +130,9 @@ class JWTSSOController implements RequestHandlerInterface
             $user->raise(new Registered($user));
         }
 
-        $user->changeAvatarPath($avatar);
+        if (!empty($avatar) && $avatar !== $user->getRawOriginal('avatar_url')) {
+            $user->changeAvatarPath($avatar);
+        }
         $user->save();
 
         $token = $this->getToken($user, $jwt->claims()->get('remember'));

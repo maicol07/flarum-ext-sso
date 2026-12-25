@@ -95,6 +95,13 @@ it('strips the sizing params from the avatar URL', function (string $avatar, str
     ['https://cdn.example.com/a.png?v=1', 'https://cdn.example.com/a.png?v=1'],
 ]);
 
+it('keeps the avatar when the token has none', function () {
+    $this->prepareDatabase([User::class => [['id' => 3, 'username' => 'pictured', 'email' => 'pictured@machine.local', 'avatar_url' => 'a.webp']]]);
+    ($this->login)(jwt(['id' => 3]));
+
+    expect($this->database()->table('users')->where('id', 3)->value('avatar_url'))->toBe('a.webp');
+});
+
 it('supports the configured signing algorithm', function (string $algorithm, Signer $signer) {
     $this->setting('maicol07-sso.jwt_signing_algorithm', $algorithm);
 
