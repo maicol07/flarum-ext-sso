@@ -6,6 +6,7 @@ use DateTimeZone;
 use Flarum\Extension\ExtensionManager;
 use Flarum\Foundation\Config;
 use Flarum\Foundation\DispatchEventsTrait;
+use Flarum\Foundation\ValidationException;
 use Flarum\Http\Exception\InvalidParameterException;
 use Flarum\Http\RememberAccessToken;
 use Flarum\Http\SessionAccessToken;
@@ -59,7 +60,7 @@ class JWTSSOController implements RequestHandlerInterface
 
     /**
      *
-     * @throws InvalidParameterException|PermissionDeniedException|\DateInvalidTimeZoneException
+     * @throws InvalidParameterException|PermissionDeniedException|ValidationException|\DateInvalidTimeZoneException
      *
      * @noinspection RegExpRedundantEscape
      */
@@ -134,6 +135,10 @@ class JWTSSOController implements RequestHandlerInterface
         if (!$user instanceof User) {
             if (empty($email) || empty($username)) {
                 throw new InvalidParameterException('The JWT must contain the email and the username of the new user');
+            }
+
+            if ($this->users->query()->where('username', $username)->exists()) {
+                throw new ValidationException(['username' => 'The username is already taken by a user with another email']);
             }
 
             // User is already activated since the isEmailConfirmed attribute has been set to true

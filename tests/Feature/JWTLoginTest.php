@@ -98,6 +98,14 @@ it('creates an unknown user with a confirmed email', function () {
         ->and($user->joined_at)->not->toBeNull();
 });
 
+it('refuses to create a user with a taken username', function () {
+    $response = ($this->login)(jwt(['id' => 999, 'attributes' => ['username' => 'normal', 'email' => 'other@machine.local']]));
+
+    expect($response->getStatusCode())->toBe(422)
+        ->and((string) $response->getBody())->toContain('The username is already taken')
+        ->and($this->database()->table('access_tokens')->count())->toBe(0);
+});
+
 it('strips the sizing params from the avatar URL', function (string $avatar, string $stored) {
     ($this->login)(jwt(['id' => 2, 'attributes' => ['avatarUrl' => $avatar]]));
 
