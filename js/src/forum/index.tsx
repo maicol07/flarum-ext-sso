@@ -60,11 +60,7 @@ app.initializers.add('maicol07-sso', () => {
         if (props.url) {
           if (props.removeItem) {
             buttons.remove(props.itemName);
-          } else {
-            // Remove login button
-            if (!buttons.has(props.itemName)) {
-              return;
-            }
+          } else if (buttons.has(props.itemName)) {
             buttons.setContent(
               props.itemName,
               <a href={props.url} className="Button Button--link">
