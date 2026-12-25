@@ -30,7 +30,7 @@ function jwt(
     ?bool $remember = false,
     string $issuer = 'sso.example.com',
     string $audience = 'http://localhost',
-    string $expiry = '+1 hour',
+    ?string $expiry = '+1 hour',
     string $key = SIGNER_KEY,
     Signer $signer = new Sha256(),
 ): string {
@@ -40,8 +40,10 @@ function jwt(
         ->issuedBy($issuer)
         ->permittedFor($audience)
         ->issuedAt(new DateTimeImmutable('-2 hours'))
-        ->expiresAt(new DateTimeImmutable($expiry))
         ->withClaim('user', $user);
+    if ($expiry !== null) {
+        $builder = $builder->expiresAt(new DateTimeImmutable($expiry));
+    }
     if ($remember !== null) {
         $builder = $builder->withClaim('remember', $remember);
     }
@@ -131,6 +133,7 @@ it('rejects an invalid token', function (string $jwt) {
     'wrong issuer' => fn () => jwt(issuer: 'evil.example.com'),
     'wrong audience' => fn () => jwt(audience: 'http://other.example.com'),
     'expired' => fn () => jwt(expiry: '-1 hour'),
+    'without expiration' => fn () => jwt(expiry: null),
 ]);
 
 it('denies every token until the JWT settings are set', function (string $setting) {

@@ -114,6 +114,10 @@ class JWTSSOController implements RequestHandlerInterface
             throw new PermissionDeniedException(implode(',', $e->violations()));
         }
 
+        if (!$jwt->claims()->has('exp')) {
+            throw new PermissionDeniedException('The token has no expiration');
+        }
+
         $jwt_user = $jwt->claims()->get('user');
         $email = Arr::get($jwt_user, 'attributes.email');
         $username = Arr::get($jwt_user, 'attributes.username');
