@@ -15,7 +15,7 @@ readonly class LoadSettingsFromDatabase
     {
         if ($this->settings->get('maicol07-sso.disable_login_btn')) {
             $this->settings->set('maicol07-sso.remove_login_btn', $this->settings->get('maicol07-sso.disable_login_btn'));
-            $this->settings->set('maicol07-sso.remove_signup_btn', 'maicol07-sso.disable_signup_btn');
+            $this->settings->set('maicol07-sso.remove_signup_btn', $this->settings->get('maicol07-sso.disable_signup_btn', '0'));
             $this->settings->delete('maicol07-sso.disable_login_btn');
             $this->settings->delete('maicol07-sso.disable_signup_btn');
         }
