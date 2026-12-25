@@ -12,6 +12,8 @@
     "compilerOptions": {
         // This will output typings to `dist-typings`
         "declarationDir": "./dist-typings",
+        // `baseUrl` and the `moduleResolution` of flarum-tsconfig are deprecated in TypeScript 6
+        "ignoreDeprecations": "6.0",
         "baseUrl": ".",
         "paths": {
             "flarum/*": [

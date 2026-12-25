@@ -5,10 +5,9 @@
   "repository": {
     "url": "https://github.com/maicol07/flarum-ext-sso"
   },
-  "dependencies": {},
   "devDependencies": {
     "@types/mithril": "^2.2.8",
-      "@types/mithril-global": "^2.2.4",
+    "@types/mithril-global": "^2.2.4",
     "@flarum/prettier-config": "^1.0.0",
     "bundlewatch": "^0.4.2",
     "flarum-tsconfig": "^2.0.0",
@@ -27,8 +26,7 @@
     "clean-typings": "npx rimraf dist-typings && mkdir dist-typings",
     "build-typings": "npm run clean-typings && ([ -e src/@types ] && cp -r src/@types dist-typings/@types || true) && tsc && npm run post-build-typings",
     "post-build-typings": "find dist-typings -type f -name '*.d.ts' -print0 | xargs -0 sed -i 's,../src/@types,@types,g'",
-    "check-typings": "tsc --noEmit --emitDeclarationOnly false",
-    "check-typings-coverage": "typescript-coverage-report"
+    "check-typings": "tsc --noEmit --emitDeclarationOnly false"
   },
   "prettier": "@flarum/prettier-config"
 }
