@@ -47,7 +47,13 @@ jobs:
     secrets:
       bundlewatch_github_token: ${{ secrets.BUNDLEWATCH_GITHUB_TOKEN }}
 
-  # Quality: failing on the current code, so not in release.needs until fixed (1 file to refactor)
+  pest:
+    uses: maicol07/actions/.github/workflows/php.yml@v1
+    with:
+      php_version: '8.5'
+      extensions: gd, pdo_sqlite
+      run: composer test:setup && vendor/bin/pest --ci
+
   rector:
     uses: maicol07/actions/.github/workflows/php.yml@v1
     with:
@@ -55,7 +61,7 @@ jobs:
       run: vendor/bin/rector process --dry-run --no-progress-bar
 
   release:
-    needs: [security, backend, frontend]
+    needs: [security, backend, frontend, pest, rector]
     if: github.event_name == 'push'
     uses: maicol07/actions/.github/workflows/release.yml@v1
     permissions:
