@@ -1,0 +1,127 @@
+<?php
+
+use Flarum\User\User;
+use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Signer;
+use Lcobucci\JWT\Signer\Hmac\Sha256;
+use Lcobucci\JWT\Signer\Hmac\Sha384;
+use Lcobucci\JWT\Signer\Hmac\Sha512;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use Psr\Http\Message\ResponseInterface;
+
+const SIGNER_KEY = 'a-test-signer-key-long-enough-for-every-hmac-algorithm-used-here';
+
+beforeEach(function () {
+    $this->extension('maicol07-sso');
+    $this->setting('maicol07-sso.jwt_iss', 'sso.example.com');
+    $this->setting('maicol07-sso.jwt_signer_key', SIGNER_KEY);
+    $this->prepareDatabase([User::class => [$this->normalUser()]]);
+
+    $this->login = fn (string $jwt): ResponseInterface => $this->send(
+        $this->request('GET', '/api/sso/jwt')->withHeader('Authorization', "Bearer $jwt")
+    );
+});
+
+/** @param array<string, mixed> $user */
+function jwt(
+    array $user = ['id' => 2],
+    bool $remember = false,
+    string $issuer = 'sso.example.com',
+    string $audience = 'http://localhost',
+    string $expiry = '+1 hour',
+    string $key = SIGNER_KEY,
+    Signer $signer = new Sha256(),
+): string {
+    $config = Configuration::forSymmetricSigner($signer, InMemory::plainText($key));
+
+    return $config->builder()
+        ->issuedBy($issuer)
+        ->permittedFor($audience)
+        ->issuedAt(new DateTimeImmutable('-2 hours'))
+        ->expiresAt(new DateTimeImmutable($expiry))
+        ->withClaim('user', $user)
+        ->withClaim('remember', $remember)
+        ->getToken($config->signer(), $config->signingKey())
+        ->toString();
+}
+
+it('logs in an existing user', function (array $user) {
+    $response = ($this->login)(jwt($user));
+    $body = json_decode((string) $response->getBody(), true);
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(array_keys($body))->toBe(['token', 'userId'])
+        ->and($body['userId'])->toBe(2);
+})->with([
+    'by id' => [['id' => 2]],
+    'by email' => [['id' => 999, 'attributes' => ['email' => 'normal@machine.local', 'username' => 'other']]],
+    'by username' => [['id' => 999, 'attributes' => ['username' => 'normal']]],
+]);
+
+it('generates the token type requested by the remember claim', function (bool $remember, string $type) {
+    $body = json_decode((string) ($this->login)(jwt(remember: $remember))->getBody(), true);
+
+    expect($this->database()->table('access_tokens')->where('token', $body['token'])->value('type'))->toBe($type);
+})->with([
+    [false, 'session'],
+    [true, 'session_remember'],
+]);
+
+it('creates an unknown user with a confirmed email', function () {
+    // The controller sets no password: only a non-strict MySQL accepts it, falling back to an empty one.
+    $this->app();
+    User::creating(fn (User $user) => $user->password ??= '');
+
+    $response = ($this->login)(jwt(['id' => 999, 'attributes' => [
+        'username' => 'newcomer',
+        'email' => 'newcomer@machine.local',
+        'avatarUrl' => 'https://cdn.example.com/a.png?sz=50',
+    ]]));
+    $user = $this->database()->table('users')->where('username', 'newcomer')->first();
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(json_decode((string) $response->getBody(), true)['userId'])->toBe($user->id)
+        ->and($user->email)->toBe('newcomer@machine.local')
+        ->and((bool) $user->is_email_confirmed)->toBeTrue()
+        ->and($user->joined_at)->not->toBeNull();
+});
+
+it('strips the sizing params from the avatar URL', function (string $avatar, string $stored) {
+    ($this->login)(jwt(['id' => 2, 'attributes' => ['avatarUrl' => $avatar]]));
+
+    expect($this->database()->table('users')->where('id', 2)->value('avatar_url'))->toBe($stored);
+})->with([
+    ['https://cdn.example.com/a.png?sz=50', 'https://cdn.example.com/a.png'],
+    ['https://cdn.example.com/a.png?v=1', 'https://cdn.example.com/a.png?v=1'],
+]);
+
+it('supports the configured signing algorithm', function (string $algorithm, Signer $signer) {
+    $this->setting('maicol07-sso.jwt_signing_algorithm', $algorithm);
+
+    expect(($this->login)(jwt(signer: $signer))->getStatusCode())->toBe(200);
+})->with([
+    ['Sha256', new Sha256()],
+    ['Sha384', new Sha384()],
+    ['Sha512', new Sha512()],
+]);
+
+it('rejects an invalid token', function (string $jwt) {
+    expect(($this->login)($jwt)->getStatusCode())->toBe(403)
+        ->and($this->database()->table('access_tokens')->count())->toBe(0);
+})->with([
+    'wrong key' => fn () => jwt(key: strrev(SIGNER_KEY)),
+    'wrong algorithm' => fn () => jwt(signer: new Sha512()),
+    'wrong issuer' => fn () => jwt(issuer: 'evil.example.com'),
+    'wrong audience' => fn () => jwt(audience: 'http://other.example.com'),
+    'expired' => fn () => jwt(expiry: '-1 hour'),
+]);
+
+it('fails without a JWT in the Authorization header', function (?string $header) {
+    $request = $this->request('GET', '/api/sso/jwt');
+    $response = $this->send($header === null ? $request : $request->withHeader('Authorization', $header));
+
+    expect($response->getStatusCode())->toBe(500);
+})->with([
+    'no header' => [null],
+    'not a JWT' => ['Bearer nope'],
+]);

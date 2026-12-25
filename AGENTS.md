@@ -5,6 +5,7 @@ Flarum 2 extension providing SSO (JWT login endpoint, provider mode syncing user
 ## Tooling
 
 - Rector: `vendor/bin/rector process` (config in `rector.php`, PHP 8.3 set).
+- Tests: Pest on `flarum/testing` (`tests/`). `composer test:setup` installs the test forum (SQLite by default, again after a `composer update`), then `composer test`.
 - `composer.lock` is gitignored.
 
 ## Changelog & releases

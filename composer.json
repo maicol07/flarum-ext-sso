@@ -47,7 +47,13 @@
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest",
-        "rector/rector": "^2.4"
+        "rector/rector": "^2.4",
+        "flarum/testing": "^2.0",
+        "pestphp/pest": "^4.0"
+    },
+    "scripts": {
+        "test": "pest",
+        "test:setup": "@php tests/setup.php"
     },
     "autoload": {
         "psr-4": {
@@ -81,5 +87,10 @@
     },
     "replace": {
         "wuethrich44/flarum-ext-sso": "*"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
     }
 }
