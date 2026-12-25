@@ -4,12 +4,10 @@ use Flarum\Api\Context;
 use Flarum\Api\Resource\UserResource;
 use Flarum\Api\Schema\Str;
 use Flarum\Extend;
-use Flarum\User\Event\LoggedOut;
 use Flarum\User\Event\Registered;
 use Flarum\User\User;
 use Maicol07\SSO\JWTSSOController;
 use Maicol07\SSO\Listener\ActivateUser;
-use Maicol07\SSO\Listener\AddLogoutRedirect;
 use Maicol07\SSO\Listener\LoadSettingsFromDatabase;
 use Maicol07\SSO\Listener\ProviderModeListener;
 use Maicol07\SSO\Middleware\LoginMiddleware;
@@ -42,7 +40,6 @@ return [
     // Events
     (new Extend\Event())
         ->listen(Registered::class, ActivateUser::class)
-        ->listen(LoggedOut::class, AddLogoutRedirect::class)
         ->subscribe(ProviderModeListener::class)
         ->subscribe(LoadSettingsFromDatabase::class),
 
