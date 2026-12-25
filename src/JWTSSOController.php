@@ -124,6 +124,7 @@ class JWTSSOController implements RequestHandlerInterface
                 $user->nickname = $username;
             }
             $user->email = $email;
+            $user->password = Str::random(20);
             $user->is_email_confirmed = true;
             $user->joined_at = Carbon::now();
             $user->raise(new Registered($user));

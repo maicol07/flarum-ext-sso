@@ -71,10 +71,6 @@ it('generates the token type requested by the remember claim', function (bool $r
 ]);
 
 it('creates an unknown user with a confirmed email', function () {
-    // The controller sets no password: only a non-strict MySQL accepts it, falling back to an empty one.
-    $this->app();
-    User::creating(fn (User $user) => $user->password ??= '');
-
     $response = ($this->login)(jwt(['id' => 999, 'attributes' => [
         'username' => 'newcomer',
         'email' => 'newcomer@machine.local',
@@ -86,6 +82,7 @@ it('creates an unknown user with a confirmed email', function () {
         ->and(json_decode((string) $response->getBody(), true)['userId'])->toBe($user->id)
         ->and($user->email)->toBe('newcomer@machine.local')
         ->and((bool) $user->is_email_confirmed)->toBeTrue()
+        ->and($user->password)->not->toBeEmpty()
         ->and($user->joined_at)->not->toBeNull();
 });
 
