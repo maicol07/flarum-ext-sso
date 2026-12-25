@@ -5,13 +5,14 @@ namespace Maicol07\SSO;
 use DateTimeZone;
 use Flarum\Extension\ExtensionManager;
 use Flarum\Foundation\Config;
+use Flarum\Foundation\DispatchEventsTrait;
 use Flarum\Http\RememberAccessToken;
 use Flarum\Http\SessionAccessToken;
 use Flarum\Settings\SettingsRepositoryInterface;
-use Flarum\User\Event\Registered;
 use Flarum\User\Exception\PermissionDeniedException;
 use Flarum\User\User;
 use Flarum\User\UserRepository;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -34,6 +35,8 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class JWTSSOController implements RequestHandlerInterface
 {
+    use DispatchEventsTrait;
+
     private readonly string $site_url;
     private readonly string $iss;
     private readonly string $signing_algorithm;
@@ -42,6 +45,7 @@ class JWTSSOController implements RequestHandlerInterface
     public function __construct(
         private readonly UserRepository              $users,
         private readonly ExtensionManager            $extensions,
+        protected Dispatcher $events,
         Config $config,
         SettingsRepositoryInterface $settings
     )
@@ -127,13 +131,13 @@ class JWTSSOController implements RequestHandlerInterface
             $user->password = Str::random(20);
             $user->is_email_confirmed = true;
             $user->joined_at = Carbon::now();
-            $user->raise(new Registered($user));
         }
 
         if (!empty($avatar) && $avatar !== $user->getRawOriginal('avatar_url')) {
             $user->changeAvatarPath($avatar);
         }
         $user->save();
+        $this->dispatchEventsFor($user);
 
         $token = $this->getToken($user, $jwt->claims()->get('remember'));
 

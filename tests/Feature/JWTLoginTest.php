@@ -1,6 +1,8 @@
 <?php
 
+use Flarum\User\Event\Registered;
 use Flarum\User\User;
+use Illuminate\Contracts\Events\Dispatcher;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
@@ -71,6 +73,10 @@ it('generates the token type requested by the remember claim', function (bool $r
 ]);
 
 it('creates an unknown user with a confirmed email', function () {
+    $registered = 0;
+    $this->app()->getContainer()->make(Dispatcher::class)->listen(Registered::class, function () use (&$registered) {
+        $registered++;
+    });
     $response = ($this->login)(jwt(['id' => 999, 'attributes' => [
         'username' => 'newcomer',
         'email' => 'newcomer@machine.local',
@@ -80,6 +86,7 @@ it('creates an unknown user with a confirmed email', function () {
 
     expect($response->getStatusCode())->toBe(200)
         ->and(json_decode((string) $response->getBody(), true)['userId'])->toBe($user->id)
+        ->and($registered)->toBe(1)
         ->and($user->email)->toBe('newcomer@machine.local')
         ->and((bool) $user->is_email_confirmed)->toBeTrue()
         ->and($user->password)->not->toBeEmpty()
