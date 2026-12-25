@@ -56,6 +56,9 @@ it('logs in an existing user', function (array $user) {
     'by id' => [['id' => 2]],
     'by email' => [['id' => 999, 'attributes' => ['email' => 'normal@machine.local', 'username' => 'other']]],
     'by username' => [['id' => 999, 'attributes' => ['username' => 'normal']]],
+    'by id with a changed email' => [['id' => 2, 'attributes' => ['email' => 'new@machine.local', 'username' => 'normal']]],
+    'by email with the id of another user' => [['id' => 1, 'attributes' => ['email' => 'normal@machine.local', 'username' => 'normal']]],
+    'by email without id' => [['id' => null, 'attributes' => ['email' => 'normal@machine.local']]],
 ]);
 
 it('generates the token type requested by the remember claim', function (bool $remember, string $type) {

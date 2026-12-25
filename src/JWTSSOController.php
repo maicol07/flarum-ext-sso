@@ -12,8 +12,6 @@ use Flarum\User\Event\Registered;
 use Flarum\User\Exception\PermissionDeniedException;
 use Flarum\User\User;
 use Flarum\User\UserRepository;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -116,13 +114,9 @@ class JWTSSOController implements RequestHandlerInterface
             $avatar = substr((string) $avatar, 0, $sizing_position);
         }
 
-        try {
-            $user = $this->users->findOrFail(Arr::get($jwt_user, 'id'));
-        } catch (ModelNotFoundException) {
-            $user = $this->users->findByIdentification($email ?? $username);
-        }
+        $user = $this->findUser(Arr::get($jwt_user, 'id'), $email, $username);
 
-        if (!$user instanceof Model) {
+        if (!$user instanceof User) {
             // User is already activated since the isEmailConfirmed attribute has been set to true
             $user = new User();
             $user->username = $username;
@@ -144,6 +138,25 @@ class JWTSSOController implements RequestHandlerInterface
             'token' => $token,
             'userId' => $user->id
         ]);
+    }
+
+    /**
+     * The issuer may send its own user id instead of the Flarum one, so an id is trusted only if the email or the
+     * username match too (or if there is nothing else to match).
+     */
+    private function findUser(int|string|null $id, ?string $email, ?string $username): ?User
+    {
+        $user = $id === null ? null : $this->users->query()->find($id);
+        $identification = $email ?? $username;
+
+        if ($identification === null
+            || ($user !== null && $email !== null && strcasecmp($user->email, $email) === 0)
+            || ($user !== null && $username !== null && strcasecmp($user->username, $username) === 0)
+        ) {
+            return $user;
+        }
+
+        return $this->users->findByIdentification($identification);
     }
 
     private function getToken(User $user, bool $remember = false): string
