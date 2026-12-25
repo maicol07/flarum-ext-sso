@@ -10,7 +10,8 @@ use Intervention\Image\ImageManager;
 readonly class UserUpdated
 {
     public function __construct(
-        private ImageManager $imageManager
+        private ImageManager $imageManager,
+        private AvatarUploader $avatarUploader
     ) {}
 
     final public function __invoke(Saving $event): void
@@ -20,7 +21,7 @@ readonly class UserUpdated
 
         if (!empty($avatar_url)) {
             $image = $this->imageManager->read($avatar_url);
-            resolve(AvatarUploader::class)->upload($user, $image);
+            $this->avatarUploader->upload($user, $image);
         }
     }
 }

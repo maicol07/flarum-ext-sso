@@ -8,6 +8,7 @@ use Flarum\User\Event\Deleted;
 use Flarum\User\Event\LoggedIn;
 use Flarum\User\Event\LoggedOut;
 use Flarum\User\Event\Saving;
+use Illuminate\Contracts\Events\Dispatcher;
 use Maicol07\SSO\Flarum;
 
 readonly class ProviderModeListener
@@ -17,7 +18,7 @@ readonly class ProviderModeListener
         private Config $config
     ) {}
 
-    public function subscribe(mixed $events): void
+    public function subscribe(Dispatcher $events): void
     {
         $events->listen(LoggedIn::class, $this->loginClients(...));
         $events->listen(Saving::class, $this->updateUserInClients(...));
@@ -49,28 +50,31 @@ readonly class ProviderModeListener
      */
     private function getClients(array $options = []): array
     {
-        $clients = [];
-        if ($this->settings->get('maicol07-sso.provider_mode') === '1') {
-            $flarumUrl = $this->config->url();
-            for ($i = 1; ($clientUrl = $this->settings->get("maicol07-sso.client{$i}_url")) !== null; $i++) {
-                $rootDomain = (string)$flarumUrl;
-                $clientUrlHost = parse_url((string) $clientUrl, PHP_URL_HOST);
-                $clientUrlDomain = substr($clientUrlHost, strpos($clientUrlHost, '.') + 1);
-                $flarumUrlDomain = substr($rootDomain, strpos($rootDomain, '.') + 1);
-                if ($flarumUrlDomain === $clientUrlDomain && $flarumUrl->getHost() !== $clientUrlHost) {
-                    $rootDomain = '.' . $clientUrlDomain;
-                }
-
-                $clients[] = new Flarum(array_merge([
-                    'url' => $clientUrl,
-                    'root_domain' => $rootDomain,
-                    'api_key' => $this->settings->get("maicol07-sso.client{$i}_api_key"),
-                    'password_token' => $this->settings->get("maicol07-sso.client{$i}_password_token"),
-                    'verify_ssl' => $this->settings->get("maicol07-sso.client{$i}_verify_ssl") === '1',
-                    'cookies_prefix' => $this->settings->get("maicol07-sso.client{$i}_name", $clientUrl)
-                ], $options));
-            }
+        if ($this->settings->get('maicol07-sso.provider_mode') !== '1') {
+            return [];
         }
+
+        $clients = [];
+        $flarumUrl = $this->config->url();
+        for ($i = 1; ($clientUrl = $this->settings->get("maicol07-sso.client{$i}_url")) !== null; $i++) {
+            $rootDomain = (string)$flarumUrl;
+            $clientUrlHost = parse_url((string) $clientUrl, PHP_URL_HOST);
+            $clientUrlDomain = substr($clientUrlHost, strpos($clientUrlHost, '.') + 1);
+            $flarumUrlDomain = substr($rootDomain, strpos($rootDomain, '.') + 1);
+            if ($flarumUrlDomain === $clientUrlDomain && $flarumUrl->getHost() !== $clientUrlHost) {
+                $rootDomain = '.' . $clientUrlDomain;
+            }
+
+            $clients[] = new Flarum(array_merge([
+                'url' => $clientUrl,
+                'root_domain' => $rootDomain,
+                'api_key' => $this->settings->get("maicol07-sso.client{$i}_api_key"),
+                'password_token' => $this->settings->get("maicol07-sso.client{$i}_password_token"),
+                'verify_ssl' => $this->settings->get("maicol07-sso.client{$i}_verify_ssl") === '1',
+                'cookies_prefix' => $this->settings->get("maicol07-sso.client{$i}_name", $clientUrl)
+            ], $options));
+        }
+
         return $clients;
     }
 

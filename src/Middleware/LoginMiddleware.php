@@ -18,8 +18,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class LoginMiddleware implements MiddlewareInterface
 {
-    public function __construct(private readonly Config $config, private readonly SettingsRepositoryInterface $settings)
-    {
+    public function __construct(
+        private readonly Config $config,
+        private readonly SettingsRepositoryInterface $settings,
+        private readonly SessionAuthenticator $authenticator
+    ) {
     }
 
     final public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -37,7 +40,7 @@ class LoginMiddleware implements MiddlewareInterface
         $token = $remember_token ?? $access_token;
 
         if ($token instanceof AccessToken && $actor->isGuest()) {
-            resolve(SessionAuthenticator::class)->logIn($session, $token);
+            $this->authenticator->logIn($session, $token);
             return new RedirectResponse($this->config->url()->__toString() . $request->getUri()->getPath());
         }
 

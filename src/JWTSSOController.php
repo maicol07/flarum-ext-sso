@@ -4,6 +4,7 @@ namespace Maicol07\SSO;
 
 use DateTimeZone;
 use Flarum\Extension\ExtensionManager;
+use Flarum\Foundation\Config;
 use Flarum\Http\RememberAccessToken;
 use Flarum\Http\SessionAccessToken;
 use Flarum\Settings\SettingsRepositoryInterface;
@@ -43,10 +44,11 @@ class JWTSSOController implements RequestHandlerInterface
     public function __construct(
         private readonly UserRepository              $users,
         private readonly ExtensionManager            $extensions,
+        Config $config,
         SettingsRepositoryInterface $settings
     )
     {
-        $this->site_url = resolve('flarum.config')['url'];
+        $this->site_url = $config['url'];
         $this->iss = $settings->get('maicol07-sso.jwt_iss');
         $this->signing_algorithm = $settings->get('maicol07-sso.jwt_signing_algorithm') ?? 'Sha256';
         $this->signer_key = $settings->get('maicol07-sso.jwt_signer_key');
