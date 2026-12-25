@@ -41,7 +41,9 @@ class LoginMiddleware implements MiddlewareInterface
 
         if ($token instanceof AccessToken && $actor->isGuest()) {
             $this->authenticator->logIn($session, $token);
-            return new RedirectResponse($this->config->url()->__toString() . $request->getUri()->getPath());
+            $uri = $request->getUri();
+
+            return new RedirectResponse($this->config->url()->withPath($this->config->url()->getPath() . $uri->getPath())->withQuery($uri->getQuery()));
         }
 
         return $handler->handle($request);

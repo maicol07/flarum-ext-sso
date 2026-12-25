@@ -13,10 +13,10 @@ it('logs a guest in from the SSO cookie', function () {
     $this->app();
     $token = SessionAccessToken::generate(2);
     $token->save();
-    $response = $this->send($this->request('GET', '/')->withCookieParams(['sso_token' => $token->token]));
+    $response = $this->send($this->request('GET', '/all?sort=top')->withCookieParams(['sso_token' => $token->token]));
 
     expect($response->getStatusCode())->toBe(302)
-        ->and($response->getHeaderLine('Location'))->toBe('http://localhost/');
+        ->and($response->getHeaderLine('Location'))->toBe('http://localhost/all?sort=top');
 });
 
 it('ignores an invalid SSO cookie', function () {
