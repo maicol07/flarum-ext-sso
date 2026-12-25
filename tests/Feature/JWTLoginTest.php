@@ -27,7 +27,7 @@ beforeEach(function () {
 /** @param array<string, mixed> $user */
 function jwt(
     array $user = ['id' => 2],
-    bool $remember = false,
+    ?bool $remember = false,
     string $issuer = 'sso.example.com',
     string $audience = 'http://localhost',
     string $expiry = '+1 hour',
@@ -36,15 +36,17 @@ function jwt(
 ): string {
     $config = Configuration::forSymmetricSigner($signer, InMemory::plainText($key));
 
-    return $config->builder()
+    $builder = $config->builder()
         ->issuedBy($issuer)
         ->permittedFor($audience)
         ->issuedAt(new DateTimeImmutable('-2 hours'))
         ->expiresAt(new DateTimeImmutable($expiry))
-        ->withClaim('user', $user)
-        ->withClaim('remember', $remember)
-        ->getToken($config->signer(), $config->signingKey())
-        ->toString();
+        ->withClaim('user', $user);
+    if ($remember !== null) {
+        $builder = $builder->withClaim('remember', $remember);
+    }
+
+    return $builder->getToken($config->signer(), $config->signingKey())->toString();
 }
 
 it('logs in an existing user', function (array $user) {
@@ -63,11 +65,12 @@ it('logs in an existing user', function (array $user) {
     'by email without id' => [['id' => null, 'attributes' => ['email' => 'normal@machine.local']]],
 ]);
 
-it('generates the token type requested by the remember claim', function (bool $remember, string $type) {
+it('generates the token type requested by the remember claim', function (?bool $remember, string $type) {
     $body = json_decode((string) ($this->login)(jwt(remember: $remember))->getBody(), true);
 
     expect($this->database()->table('access_tokens')->where('token', $body['token'])->value('type'))->toBe($type);
 })->with([
+    [null, 'session'],
     [false, 'session'],
     [true, 'session_remember'],
 ]);
@@ -129,6 +132,13 @@ it('rejects an invalid token', function (string $jwt) {
     'wrong audience' => fn () => jwt(audience: 'http://other.example.com'),
     'expired' => fn () => jwt(expiry: '-1 hour'),
 ]);
+
+it('denies every token until the JWT settings are set', function (string $setting) {
+    $jwt = jwt();
+    $this->setting($setting, '');
+
+    expect(($this->login)($jwt)->getStatusCode())->toBe(403);
+})->with(['maicol07-sso.jwt_iss', 'maicol07-sso.jwt_signer_key']);
 
 it('answers 400 without a usable JWT', function (?string $header) {
     $request = $this->request('GET', '/api/sso/jwt');

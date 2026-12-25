@@ -52,9 +52,9 @@ class JWTSSOController implements RequestHandlerInterface
     )
     {
         $this->site_url = $config['url'];
-        $this->iss = $settings->get('maicol07-sso.jwt_iss');
+        $this->iss = $settings->get('maicol07-sso.jwt_iss') ?? '';
         $this->signing_algorithm = $settings->get('maicol07-sso.jwt_signing_algorithm') ?? 'Sha256';
-        $this->signer_key = $settings->get('maicol07-sso.jwt_signer_key');
+        $this->signer_key = $settings->get('maicol07-sso.jwt_signer_key') ?? '';
     }
 
     /**
@@ -65,6 +65,10 @@ class JWTSSOController implements RequestHandlerInterface
      */
     final public function handle(Request $request): ResponseInterface
     {
+        if ($this->iss === '' || $this->signer_key === '') {
+            throw new PermissionDeniedException('The JWT issuer and signer key are not set');
+        }
+
         // Get token
         $headers = $request->getHeader('Authorization');
         if (empty($headers)) {
@@ -146,7 +150,7 @@ class JWTSSOController implements RequestHandlerInterface
         $user->save();
         $this->dispatchEventsFor($user);
 
-        $token = $this->getToken($user, $jwt->claims()->get('remember'));
+        $token = $this->getToken($user, (bool) $jwt->claims()->get('remember', false));
 
         return new JsonResponse([
             'token' => $token,
