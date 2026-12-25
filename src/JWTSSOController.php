@@ -141,7 +141,6 @@ class JWTSSOController implements RequestHandlerInterface
             $user->is_email_confirmed = true;
             $user->joined_at = Carbon::now();
             $user->raise(new Registered($user));
-            assert($user instanceof User);
         }
 
         $user->changeAvatarPath($avatar);

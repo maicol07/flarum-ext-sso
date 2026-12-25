@@ -39,7 +39,7 @@ readonly class ProviderModeListener
 
             $sso_user->relationships->groups = $user->groups()->pluck('name_singular')->all();
 
-            $res = $sso_user->login();
+            $sso_user->login();
         }
     }
 

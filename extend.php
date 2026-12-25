@@ -1,8 +1,6 @@
 <?php
 
 use Flarum\Extend;
-use Flarum\User\Event\Deleted;
-use Flarum\User\Event\LoggedIn;
 use Flarum\User\Event\LoggedOut;
 use Flarum\User\Event\Registered;
 use Flarum\User\Event\Saving;
