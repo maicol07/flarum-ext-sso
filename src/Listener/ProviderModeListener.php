@@ -9,6 +9,7 @@ use Flarum\User\Event\LoggedIn;
 use Flarum\User\Event\LoggedOut;
 use Flarum\User\Event\Saving;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\Arr;
 use Maicol07\SSO\Flarum;
 
 readonly class ProviderModeListener
@@ -34,9 +35,14 @@ readonly class ProviderModeListener
             $sso_user = $client->user($user->username);
             $sso_user->attributes->email = $user->email;
             $sso_user->attributes->password = $user->password;
-            $sso_user->attributes->bio = $user->username;
-            $sso_user->attributes->avatarUrl = $user->avatar_url;
-            $sso_user->attributes->nickname = $user->nickname;
+            // Flarum refuses the null values and the attributes it does not know
+            if ($user->avatar_url !== null) {
+                $sso_user->attributes->avatarUrl = $user->avatar_url;
+            }
+
+            if ($user->nickname !== null) {
+                $sso_user->attributes->nickname = $user->nickname;
+            }
 
             $sso_user->relationships->groups = $user->groups()->pluck('name_singular')->all();
 
@@ -48,7 +54,7 @@ readonly class ProviderModeListener
      * @return array<Flarum>
      * @param array<string, bool> $options
      */
-    private function getClients(array $options = []): array
+    protected function getClients(array $options = []): array
     {
         if ($this->settings->get('maicol07-sso.provider_mode') !== '1') {
             return [];
@@ -81,10 +87,17 @@ readonly class ProviderModeListener
     final public function updateUserInClients(Saving $event): void
     {
         $user = $event->user;
+        // The password is the hash, as in the login
+        $changes = Arr::only($user->getDirty(), ['username', 'email', 'password']);
+
+        // The new users are signed up in the clients on their first login
+        if (!$user->exists || $changes === []) {
+            return;
+        }
 
         foreach ($this->getClients() as $client) {
-            $sso_user = $client->user($user->username);
-            foreach ($event->data as $attribute => $value) {
+            $sso_user = $client->user($user->getOriginal('username'));
+            foreach ($changes as $attribute => $value) {
                 $sso_user->attributes->{$attribute} = $value;
             }
 
