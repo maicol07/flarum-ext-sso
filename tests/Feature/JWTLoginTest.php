@@ -130,12 +130,15 @@ it('rejects an invalid token', function (string $jwt) {
     'expired' => fn () => jwt(expiry: '-1 hour'),
 ]);
 
-it('fails without a JWT in the Authorization header', function (?string $header) {
+it('answers 400 without a usable JWT', function (?string $header) {
     $request = $this->request('GET', '/api/sso/jwt');
     $response = $this->send($header === null ? $request : $request->withHeader('Authorization', $header));
 
-    expect($response->getStatusCode())->toBe(500);
+    expect($response->getStatusCode())->toBe(400);
 })->with([
     'no header' => [null],
     'not a JWT' => ['Bearer nope'],
+    'malformed JWT' => ['Bearer a.b.c'],
+    'no user' => fn () => 'Bearer ' . jwt([]),
+    'unknown user without email' => fn () => 'Bearer ' . jwt(['attributes' => ['username' => 'newcomer']]),
 ]);

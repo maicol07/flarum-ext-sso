@@ -6,6 +6,7 @@ use DateTimeZone;
 use Flarum\Extension\ExtensionManager;
 use Flarum\Foundation\Config;
 use Flarum\Foundation\DispatchEventsTrait;
+use Flarum\Http\Exception\InvalidParameterException;
 use Flarum\Http\RememberAccessToken;
 use Flarum\Http\SessionAccessToken;
 use Flarum\Settings\SettingsRepositoryInterface;
@@ -16,10 +17,10 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 use Laminas\Diactoros\Response\JsonResponse;
 use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Exception as JWTException;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
 use Lcobucci\JWT\Signer\Hmac\Sha384;
 use Lcobucci\JWT\Signer\Hmac\Sha512;
@@ -58,7 +59,7 @@ class JWTSSOController implements RequestHandlerInterface
 
     /**
      *
-     * @throws PermissionDeniedException|\DateInvalidTimeZoneException
+     * @throws InvalidParameterException|PermissionDeniedException|\DateInvalidTimeZoneException
      *
      * @noinspection RegExpRedundantEscape
      */
@@ -67,17 +68,15 @@ class JWTSSOController implements RequestHandlerInterface
         // Get token
         $headers = $request->getHeader('Authorization');
         if (empty($headers)) {
-            http_response_code(400);
-            throw new InvalidArgumentException("No Authorization header was set");
+            throw new InvalidParameterException("No Authorization header was set");
         }
 
         $header = preg_grep('/^Bearer\s[A-Za-z0-9\-_\=]+\.[A-Za-z0-9\-_\=]+\.?[A-Za-z0-9\-_.+\/\=]*$/', explode(', ', $headers[0]));
         if (empty($header)) {
-            http_response_code(400);
-            throw new InvalidArgumentException("No JWT found in Authorization headers");
+            throw new InvalidParameterException("No JWT found in Authorization headers");
         }
 
-        $jwt = Str::after($header[0], 'Bearer ');
+        $jwt = Str::after(current($header), 'Bearer ');
         $signing_algorithm = match ($this->signing_algorithm) {
             'Sha256' => new Sha256(),
             'Sha384' => new Sha384(),
@@ -85,7 +84,11 @@ class JWTSSOController implements RequestHandlerInterface
             default => null
         };
         $config = Configuration::forSymmetricSigner($signing_algorithm, InMemory::plainText($this->signer_key));
-        $jwt = $config->parser()->parse($jwt);
+        try {
+            $jwt = $config->parser()->parse($jwt);
+        } catch (JWTException $e) {
+            throw new InvalidParameterException('Malformed JWT', previous: $e);
+        }
 
         // Check if token is signed correctly
         if (!$config->validator()->validate($jwt, new SignedWith($config->signer(), $config->signingKey()))) {
@@ -121,6 +124,10 @@ class JWTSSOController implements RequestHandlerInterface
         $user = $this->findUser(Arr::get($jwt_user, 'id'), $email, $username);
 
         if (!$user instanceof User) {
+            if (empty($email) || empty($username)) {
+                throw new InvalidParameterException('The JWT must contain the email and the username of the new user');
+            }
+
             // User is already activated since the isEmailConfirmed attribute has been set to true
             $user = new User();
             $user->username = $username;
