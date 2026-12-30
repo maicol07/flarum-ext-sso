@@ -1,5 +1,151 @@
 # Changelog
 
+<a name="2.0.2"></a>
+## [2.0.2](https://github.com/maicol07/flarum-ext-sso/compare/2.0.1...2.0.2)
+
+> Released on December 30, 2026
+
+### 🐛 Bug Fixes
+
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/5936081b1697f028ac3bc3ffc841ad0a4e87ab98"><code>5936081</code></a> <b>jwt:</b> 🐛 log in by id only when the account matches the token</summary>
+
+  > An issuer sending its own ids could log its users into unrelated Flarum
+  > accounts: the id is now trusted only if the email or the username match, or
+  > when the token carries neither. A missing id no longer crashes the endpoint.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/1161c7848ad9e634cbd3c4b1ce6cca1bac6a7977"><code>1161c78</code></a> <b>jwt:</b> 🐛 set a random password on the created users</summary>
+
+  > The password column is not nullable: the creation failed on SQLite and
+  > PostgreSQL, and only worked on MySQL because Flarum disables its strict mode.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/64cab2fa847d94837733f9f56795588dd8ee887b"><code>64cab2f</code></a> <b>jwt:</b> 🐛 keep the avatar when the token has none</summary>
+
+  > The login cleared the avatar of the users whose token had no avatarUrl.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/9f819016c7df08d8925d0a07cd4836b2956bf2be"><code>9f81901</code></a> <b>jwt:</b> 🐛 dispatch the events of the created users</summary>
+
+  > The Registered event was raised on the model but never released, so the other
+  > extensions did not see the signups.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/ae83dc8ddee22399cc2f17ecaf9a157ee9e6bbb8"><code>ae83dc8</code></a> <b>jwt:</b> 🐛 answer 400 to the requests without a usable token</summary>
+
+  > The status set with http_response_code() was overwritten by the error response,
+  > so the missing, malformed or incomplete tokens were reported as 500.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/619c89397d11726170283f52e7f13582333935c5"><code>619c893</code></a> <b>jwt:</b> 🐛 handle the missing remember claim and JWT settings</summary>
+
+  > Both crashed the endpoint with a TypeError: remember now defaults to false and
+  > an endpoint without issuer or signer key denies every token.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/4293ee94b4cb09929be5e64bff699c64c9a3fba9"><code>4293ee9</code></a> <b>jwt:</b> 🔒 reject the tokens without expiration</summary>
+
+  > LooseValidAt ignores a missing exp claim, so such a token could be replayed
+  > forever. The issuers must now always set it.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/18e9e6c6e5004890044de36e57665e1d54e5ec8a"><code>18e9e6c</code></a> 🔒 activate only the users created through the SSO</summary>
+
+  > Every registered user was activated, even with Flarum's own signup, skipping
+  > the email confirmation. The SSO creates its users with an admin API key.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/041d3a00dfc53d1871472adb3454ac63bd39bed5"><code>041d3a0</code></a> 🐛 migrate the value of the legacy signup button setting</summary>
+
+  > The name of the setting was stored instead of its value, so the signup button
+  > was always removed.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/e926976d158404e2b0aaafe73f4cf3ec5ee2182f"><code>e926976</code></a> 🐛 accept avatarUrl in the users API again</summary>
+
+  > Flarum 2 rejects it as read-only before the listener runs, and Intervention
+  > Image 3 cannot read the URLs anyway. Admins (the SSO API keys) can now set it:
+  > like in the JWT login, the avatar is linked and not downloaded.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/b1eeee1420b61f75c7585cda065af5e5511d97f8"><code>b1eeee1</code></a> 🐛 keep the query string when logging in from the cookie</summary>
+
+  > The redirect after the login dropped it.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/e9c086c903cf63e25ae40b4cf4783bac12c73b1e"><code>e9c086c</code></a> 🐛 log out on the SSO logout cookie and redirect without dying</summary>
+
+  > In Flarum 2 GET /logout only shows a confirmation page, where the logout cookie
+  > kept sending the users: the middleware now logs them out itself.
+  > The redirect to the logout URL moves there from the event listener, whose die()
+  > skipped the other listeners and the removal of the remember cookie, and sent an
+  > empty Location without a logout URL.
+
+  </details>
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/e3a671a57d58054a44e3bfea54c8f04574872b88"><code>e3a671a</code></a> <b>provider:</b> 🐛 send valid user data to the client forums</summary>
+
+  > The updates iterated over the whole JSON:API payload, sending nested attributes
+  > that Flarum 2 refuses, and looked the renamed users up by their new username.
+  > The signups sent a bio and empty attributes, refused as well.
+
+  </details>
+- [`718acc1`](https://github.com/maicol07/flarum-ext-sso/commit/718acc106692b7c1f04b0108738ba8af64cb48bd) **forum:** 🐛 replace the signup button without a login one
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/921043ba62063b8fa7329c97bdc459b154cc01ee"><code>921043b</code></a> <b>jwt:</b> 🐛 refuse the new users with a taken username</summary>
+
+  > A token with an unknown email and the username of another account crashed on the
+  > unique index. It is now a validation error: logging into that account would let
+  > the issuer take over accounts it does not own.
+
+  </details>
+
+### ♻️ Code Refactoring
+
+- [`0243919`](https://github.com/maicol07/flarum-ext-sso/commit/0243919a3403f95e97e34861d8967c987d084e06) 🔥 remove unused imports, variable and assertion
+- [`208271e`](https://github.com/maicol07/flarum-ext-sso/commit/208271e33f35fa1784ac81bee9c96fb932ff53a0) **jwt:** ♻️ simplify the login controller
+- [`f0ee254`](https://github.com/maicol07/flarum-ext-sso/commit/f0ee2549c67cf9f79ef7b3c81b40de04e318c0ef) ♻️ inject the dependencies resolved from the container
+
+### 📝 Docs changes
+
+- [`e81ae34`](https://github.com/maicol07/flarum-ext-sso/commit/e81ae3457e5704480b1728d9a1976bf473cbd222) 📝 describe the current release flow
+- [`67ee1f0`](https://github.com/maicol07/flarum-ext-sso/commit/67ee1f03e8fc4507417bb3286daaf3868e315a81) **readme:** 📝 remove outdated services health badge
+
+### ✅ Tests
+
+- [`569553b`](https://github.com/maicol07/flarum-ext-sso/commit/569553bd1ae065b382f9fef9477c4e91761545aa) ✅ cover the SSO flows with Pest
+
+### 👷 CI changes
+
+- [`1b470a5`](https://github.com/maicol07/flarum-ext-sso/commit/1b470a54d9e03791a0f4e841a8d1524b7281f5f6) 👷 move the CI to the maicol07/actions reusable workflows
+- [`14bbe13`](https://github.com/maicol07/flarum-ext-sso/commit/14bbe13866dd71dcd351a8c13a7bbb39aee47a17) 👷 add Dependabot updates
+- [`b5baecf`](https://github.com/maicol07/flarum-ext-sso/commit/b5baecf6c037536a46fa8d59d5542b402c9f4bed) 👷 add the quality jobs
+- [`9f7df9d`](https://github.com/maicol07/flarum-ext-sso/commit/9f7df9d4e30332dfe9a6b56f86f76064416dc2ff) 👷 run the Pest tests and require the quality jobs to release
+- [`c6003a2`](https://github.com/maicol07/flarum-ext-sso/commit/c6003a26fee80314638acffac7baba415b1f599a) 👷 move to maicol07/actions v2 and skip the checks on the release merge
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/3bdb787c8d42e21415c62e33fbe71821f2863ba7"><code>3bdb787</code></a> 🐛 hold the release when a check was cancelled</summary>
+
+  > !failure() is false only for failed needs: a cancelled check let the release run.
+
+  </details>
+- [`2839cdd`](https://github.com/maicol07/flarum-ext-sso/commit/2839cdd8567cffa9561d3c17bbe010f67d8485b4) 👷 pass the Gemini key to the release job
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/555e729e72013afe61d1d33472812f7dd5703156"><code>555e729</code></a> 🔒 run the checks on a fork PR from a release&#x2F;next branch</summary>
+
+  > Anyone could name a branch release/next to skip them, and a skipped
+  > required check counts as passed. Same condition as maicol07/actions v2.2.0.
+
+  </details>
+
+### Other changes
+
+- [`fec14e8`](https://github.com/maicol07/flarum-ext-sso/commit/fec14e8d10514ff0738cdd7715ce1603446415fa) 🔧 skip the release commits in the changelog
+- [`fb3c776`](https://github.com/maicol07/flarum-ext-sso/commit/fb3c776d69b70b9e1a05e4e49279dc9b20901074) 🔥 drop Renovate in favour of Dependabot
+- [`ccc363e`](https://github.com/maicol07/flarum-ext-sso/commit/ccc363e98f148d3afa3acdb1d4f7132cc888bf7e) 🔧 drop the redundant PSR-4 prefixes
+- [`1fd0197`](https://github.com/maicol07/flarum-ext-sso/commit/1fd0197a5f01c93c18a0f1757ea7428a6638f556) 🔧 make the frontend format and type checks pass
+- <details><summary><a href="https://github.com/maicol07/flarum-ext-sso/commit/d367aa7be74fd18f3bacd904e9c442ed6e5cc5e3"><code>d367aa7</code></a> 🔧 add shared OpenIDEA project config</summary>
+
+  > Share the local MariaDB `flarum` data source (no saved password) and
+  > ignore the per-user IDE state (shelf and changelists).
+
+  </details>
+
 <a name="2.0.1"></a>
 ## [2.0.1](https://github.com/maicol07/flarum-ext-sso/compare/2.0...2.0.1)
 
@@ -495,7 +641,6 @@
 ### Other changes
 
 - [`e0df539`](https://github.com/maicol07/flarum-ext-sso/commit/e0df5393aed028d510bb0fbacc0696b6f17e8b87) Updated composer.json metadata
-- [`9ea9834`](https://github.com/maicol07/flarum-ext-sso/commit/9ea9834602a5497e109c6dc4e24cdd6799099eaa) **release:** 🔖 1.9 final changelog
 
 <a name="1.8.1"></a>
 ## [1.8.1](https://github.com/maicol07/flarum-ext-sso/compare/1.8...1.8.1)
@@ -752,27 +897,14 @@
 
 - [`890b15b`](https://github.com/maicol07/flarum-ext-sso/commit/890b15b3d29d81fbf5ea0b07eb7f7e88ceef0859) **admin:** Settings modal couldn't be opened
 
-<a name="v1.2.0"></a>
-## [v1.2.0](https://github.com/maicol07/flarum-ext-sso/compare/v1.1.2...v1.2.0)
+<a name="1.3.0"></a>
+## 1.3.0
 
-> Released on January 19, 2019
-
-### 🔀 Pull Requests
-
-- [`d3270ba`](https://github.com/maicol07/flarum-ext-sso/commit/d3270ba51cd7e9b021d140cd540fa857797812eb) Merge pull request #10 from glombers/patch-1
-- [`0bcbe5c`](https://github.com/maicol07/flarum-ext-sso/commit/0bcbe5c0cfa847c4bbefea7fae6fde9d52734415) Merge pull request #12 from sampoyigi/master
-
-<a name="v1.1.2"></a>
-## [v1.1.2](https://github.com/maicol07/flarum-ext-sso/compare/v1.1.1...v1.1.2)
-
-> Released on August 10, 2017
+> Released on October 13, 2019
 
 ### 🔀 Pull Requests
 
 - [`cb48499`](https://github.com/maicol07/flarum-ext-sso/commit/cb484991a1c62fbf890f0e86c8e3cbb98845b3a4) Merge pull request #2 from zinsserzh/cleanSettings
-
-<a name="v1.0.0"></a>
-## v1.0.0
-
-> Released on March 01, 2017
+- [`d3270ba`](https://github.com/maicol07/flarum-ext-sso/commit/d3270ba51cd7e9b021d140cd540fa857797812eb) Merge pull request #10 from glombers/patch-1
+- [`0bcbe5c`](https://github.com/maicol07/flarum-ext-sso/commit/0bcbe5c0cfa847c4bbefea7fae6fde9d52734415) Merge pull request #12 from sampoyigi/master
 
