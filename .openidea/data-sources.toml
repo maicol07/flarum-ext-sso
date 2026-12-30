@@ -1,0 +1,35 @@
+[[data-source]]
+comment = ""
+database = "flarum"
+driver = "mysql"
+host = "localhost"
+id = "jetbrains-f45decfb-4029-4fb4-afc0-6b63102804ce"
+name = "flarum@localhost"
+port = 3306
+properties = []
+readOnly = false
+savePassword = false
+ssl = "prefer"
+sslCaFile = ""
+sslCertFile = ""
+sslKeyFile = ""
+url = ""
+urlOnly = false
+user = "flarum"
+vendor = "mariadb"
+
+[data-source.introspection]
+allDatabases = true
+allSchemas = true
+databases = []
+objectFilter = ""
+schemas = []
+showSystem = false
+showTemplates = false
+
+[data-source.options]
+defaultSchema = ""
+singleDatabase = false
+startupScript = ""
+timeZone = ""
+transaction = "auto"
